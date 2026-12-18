@@ -8,12 +8,12 @@ import {
 } from "@/lib/make-site-settings"
 import "./styles.css"
 
-const defaultTitle = "figma-make-app"
+const defaultTitle = "Coquette Notes"
 const title = makeSiteSettings.title ?? defaultTitle
 const description =
   makeSiteSettings.description ??
-  "Built with Next.js, Payload CMS, and Tailwind CSS"
-const favicon = makeSiteSettings.icons?.icon ?? "/favicon.svg"
+  "A little space for your thoughts, plans, and feelings."
+const favicon = makeSiteSettings.icons?.icon ?? "/coquette.svg"
 const socialImage = makeSiteSettings.openGraph?.image
 const googleAnalyticsId = sanitizeHtmlAttribute(
   makeSiteSettings.analytics?.googleAnalyticsId,

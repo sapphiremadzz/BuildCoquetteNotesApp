@@ -1,4 +1,45 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap");
 @import "tailwindcss";
+@custom-variant dark (&:where([data-appearance="dark"], [data-appearance="dark"] *));
+
+@theme inline {
+  --font-sans: "DM Sans", sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-roseink: var(--roseink);
+  --color-soft: var(--soft);
+  --color-rosebutton: var(--rosebutton);
+}
+
+@layer base {
+  :root {
+    --paper: #fffbfc; --panel: #fff; --ink: #3e2932; --muted: #6e5661;
+    --line: #efdfe5; --roseink: #963f61; --soft: #fbeaf1; --rosebutton: #a34468;
+  }
+  [data-appearance="dark"] {
+    color-scheme: dark;
+    --paper: #211820; --panel: #2b1f29; --ink: #fff1f6; --muted: #e0bdcc;
+    --line: #513948; --roseink: #f6b9d4; --soft: #493043; --rosebutton: #a34468;
+  }
+  :where(button, a, input, textarea, select, summary):focus-visible {
+    outline: 2px solid var(--roseink);
+    outline-offset: 3px;
+  }
+  button:not(:disabled), summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  }
+  @media print {
+    body * { visibility: hidden; }
+    #print-note, #print-note * { visibility: visible; }
+    #print-note { display: block; position: absolute; inset: 0; color: #111; padding: 1cm; }
+  }
+}
 
 .figma-custom-code-fragment {
   display: contents;
