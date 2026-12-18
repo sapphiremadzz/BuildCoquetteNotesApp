@@ -1,7 +1,7 @@
 export const categoriesDefault = ['Personal', 'School', 'Work', 'Ideas', 'To-Do', 'Journal']
 export const colors = ['rose', 'cream', 'lavender', 'sage', 'peach'] as const
 export const moods = ['Happy', 'Excited', 'Calm', 'Loved', 'Grateful', 'Tired', 'Sad', 'Stressed', 'Anxious', 'Unmotivated'] as const
-export const avatars = ['Bow', 'Bunny', 'Cat', 'Bear', 'Cherries', 'Flower', 'Heart', 'Berry'] as const
+export const avatars = ['Bow', 'Bunny', 'Cat', 'Bear', 'Cherries', 'Flower', 'Heart', 'Berry', 'Rosie', 'Cleo', 'Ivy', 'Sunny'] as const
 export type Color = typeof colors[number]
 export type Mood = typeof moods[number]
 export type Avatar = typeof avatars[number]
@@ -12,7 +12,7 @@ export type Note = Draft & { id: string; archived: boolean; trashed: boolean; cr
 export type Category = { id: string; name: string }
 export type Reflection = { text: string; at: string }
 export type MoodDay = { id: string; day: string; mood: Mood; reflections: Reflection[]; createdAt: string; updatedAt: string }
-export type Profile = { id: string; username: string; avatar: Avatar; theme: 'light' | 'dark'; createdAt: string }
+export type Profile = { id: string; username: string; avatar: Avatar; avatarPhoto: string | null; theme: 'light' | 'dark'; createdAt: string }
 export type Notebook = { profile: Profile | null; notes: Note[]; categories: Category[]; days: MoodDay[] }
 
 export const emptyDraft: Draft = { title: '', body: '', category: null, tags: '', color: 'rose', favorite: false, pinned: false, tasks: [] }

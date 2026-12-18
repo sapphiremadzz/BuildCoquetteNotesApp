@@ -1,5 +1,6 @@
 import { APIError, type Access, type CollectionConfig, type CollectionBeforeChangeHook, type Field } from 'payload'
 import { avatars, colors, moods, noteDraft, type Note, type Task, type Reflection } from '../lib/notebook-model'
+import { avatarDataLimit } from '../lib/blushnote'
 
 const appUser: Access = ({ req }) => req.user?.collection === 'users'
 const ownProfile: Access = ({ req }) => req.user?.collection === 'users' ? { id: { equals: req.user.id } } : false
@@ -32,6 +33,14 @@ export const Users: CollectionConfig = {
   },
   fields: [
     { name: 'avatar', type: 'select', defaultValue: 'Bow', required: true, options: [...avatars] },
+    {
+      name: 'avatarPhoto', type: 'textarea', maxLength: avatarDataLimit,
+      access: {
+        create: () => false,
+        update: ({ req }) => req.user?.collection === 'users' && req.context?.verifiedAvatarCrop === true,
+        read: ({ req, doc }) => req.user?.collection === 'users' && req.user.id === doc?.id,
+      },
+    },
     { name: 'theme', type: 'select', defaultValue: 'light', required: true, options: ['light', 'dark'] },
   ],
 }

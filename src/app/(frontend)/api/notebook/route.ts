@@ -1,6 +1,8 @@
 import { APIError, type Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { appAuth, getNotebookPayload } from '@/lib/app-auth'
+import { normalizeAvatarThumbnail } from '@/lib/avatar-thumbnail'
+import { appName } from '@/lib/blushnote'
 import { avatars, categoriesDefault, colors, emptyDraft, moods, type Draft, type MoodDay, type Note, type Profile, type Revision, type Reflection, type Task } from '@/lib/notebook-model'
 
 const answer = (value: unknown, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store' } })
@@ -8,7 +10,7 @@ const fail = (message: string, status = 400) => { throw new APIError(message, st
 const str = (value: unknown, max: number) => typeof value === 'string' && value.length <= max ? value : fail('One of the fields is missing or too long.')
 const id = (value: unknown) => str(value, 100)
 const access = (user: User) => ({ user, overrideAccess: false as const, depth: 0 })
-const profileView = ({ id, username, avatar, theme, createdAt }: User): Profile => ({ id, username, avatar, theme, createdAt })
+const profileView = ({ id, username, avatar, avatarPhoto, theme, createdAt }: User): Profile => ({ id, username, avatar, avatarPhoto: avatarPhoto ?? null, theme, createdAt })
 const noteView = (n: Omit<Note, 'category' | 'body' | 'tags' | 'tasks' | 'history' | 'favorite' | 'archived' | 'pinned' | 'trashed'> & {
   category?: string | { id: string } | null; body?: string | null; tags?: string | null;
   tasks?: unknown; history?: unknown; favorite?: boolean | null; archived?: boolean | null; pinned?: boolean | null; trashed?: boolean | null
@@ -24,12 +26,13 @@ const moodView = (m: Omit<MoodDay, 'reflections'> & { reflections?: unknown }): 
 async function notebook(payload: Payload, user: User | null) {
   if (!user) return { profile: null, notes: [], categories: [], days: [] }
   const opts = { ...access(user), pagination: false as const }
-  const [notes, categories, days] = await Promise.all([
+  const [self, notes, categories, days] = await Promise.all([
+    payload.findByID({ ...access(user), collection: 'users', id: user.id }),
     payload.find({ ...opts, collection: 'notes', sort: '-updatedAt' }),
     payload.find({ ...opts, collection: 'notebook-categories', sort: 'createdAt' }),
     payload.find({ ...opts, collection: 'mood-days', sort: '-day' }),
   ])
-  return { profile: profileView(user), notes: notes.docs.map(noteView), categories: categories.docs.map(({ id, name }) => ({ id, name })), days: days.docs.map(moodView) }
+  return { profile: profileView(self), notes: notes.docs.map(noteView), categories: categories.docs.map(({ id, name }) => ({ id, name })), days: days.docs.map(moodView) }
 }
 
 export async function GET() {
@@ -43,7 +46,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   if (req.headers.get('x-notebook-request') !== '1' || !req.headers.get('content-type')?.startsWith('application/json')) {
-    return answer({ error: 'This request must come from Coquette Notes.' }, 403)
+    return answer({ error: `This request must come from ${appName}.` }, 403)
   }
   let action: unknown
   try {
@@ -90,8 +93,17 @@ export async function POST(req: Request) {
     if (action === 'profile') {
       const avatar = avatars.find(a => a === data.avatar)
       const theme = data.theme === 'light' || data.theme === 'dark' ? data.theme : undefined
-      if (!avatar && !theme) return answer({ error: 'Choose an avatar or appearance first.' }, 400)
-      return answer(profileView(await payload.update({ ...opts, collection: 'users', id: user.id, data: { ...(avatar && { avatar }), ...(theme && { theme }) } })))
+      let avatarPhoto: string | null | undefined
+      if (data.avatarPhoto === null) avatarPhoto = null
+      else if (data.avatarPhoto !== undefined) {
+        avatarPhoto = normalizeAvatarThumbnail(data.avatarPhoto)
+        if (!avatarPhoto) return answer({ error: 'This crop could not be saved. Choose a PNG or JPG photo and try again.' }, 400)
+      }
+      if (!avatar && !theme && avatarPhoto === undefined) return answer({ error: 'Choose an avatar or appearance first.' }, 400)
+      return answer(profileView(await payload.update({
+        ...opts, collection: 'users', id: user.id, context: { verifiedAvatarCrop: avatarPhoto !== undefined },
+        data: { ...(avatar && { avatar }), ...(theme && { theme }), ...(avatarPhoto !== undefined && { avatarPhoto }) },
+      })))
     }
     if (action === 'category') {
       const name = str(data.name, 36).trim()

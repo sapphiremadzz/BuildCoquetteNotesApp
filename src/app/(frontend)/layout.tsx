@@ -1,6 +1,7 @@
 import React from "react"
 import type { Metadata } from "next"
 import Script from "next/script"
+import { appName, tagline } from "@/lib/blushnote"
 import { BodyCustomCode, renderHeadCustomCode } from "@/lib/make-custom-code"
 import {
   makeSiteSettings,
@@ -8,12 +9,9 @@ import {
 } from "@/lib/make-site-settings"
 import "./styles.css"
 
-const defaultTitle = "Coquette Notes"
-const title = makeSiteSettings.title ?? defaultTitle
-const description =
-  makeSiteSettings.description ??
-  "A little space for your thoughts, plans, and feelings."
-const favicon = makeSiteSettings.icons?.icon ?? "/coquette.svg"
+const title = appName
+const description = tagline
+const favicon = "/blushnote.svg"
 const socialImage = makeSiteSettings.openGraph?.image
 const googleAnalyticsId = sanitizeHtmlAttribute(
   makeSiteSettings.analytics?.googleAnalyticsId,

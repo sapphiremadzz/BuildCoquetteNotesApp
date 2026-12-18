@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { categoriesDefault, dayKey, emptyDraft, noteDraft, type Avatar, type Category, type Draft, type Mood, type MoodDay, type Note, type Notebook, type Profile } from '@/lib/notebook-model'
+import { appName, tagline } from '@/lib/blushnote'
 import Editor, { download, fullStamp, noteText } from './notebook-editor'
-import { AvatarArt, badge, Dialog, field, HeroArt, Icon, iconButton, link, MoodArt, panel, primary, soft, swatches, type IconName } from './notebook-ui'
+import { badge, Dialog, field, HeroArt, Icon, iconButton, link, MoodArt, panel, primary, ProfileAvatar, soft, swatches, type IconName } from './notebook-ui'
 import { AuthDialog, CategoriesView, MoodView, ProfileView } from './notebook-views'
 
 const nav = [
@@ -85,6 +86,10 @@ export default function NotebookApp() {
   const report = (e: unknown) => notify(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
 
   useEffect(() => {
+    document.title = `${auth ? (auth === 'login' ? 'Sign in' : 'Create an account') : view} | ${appName}`
+  }, [auth, view])
+
+  useEffect(() => {
     const current = new Date()
     setNow(current); setCalDate(dayKey(current)); setCalMonth(dayKey(current).slice(0, 7))
     setBook(sampleNotebook(current))
@@ -159,9 +164,9 @@ export default function NotebookApp() {
     const next = profile ? await request<MoodDay>({ action: 'mood', day, mood, reflection, reflectionAt: at }) : { id: old?.id ?? day, day, mood, reflections, createdAt: old?.createdAt ?? timestamp, updatedAt: timestamp }
     setBook(b => ({ ...b, days: replaceItem(b.days, next) }))
   }
-  async function saveAvatar(avatar: Avatar) {
+  async function saveAvatar(avatar: Avatar, avatarPhoto: string | null) {
     if (!profile) { setGuestAvatar(avatar); return }
-    const next = await request<Profile>({ action: 'profile', avatar })
+    const next = await request<Profile>({ action: 'profile', avatar, avatarPhoto })
     setBook(b => ({ ...b, profile: next }))
   }
   async function saveTheme(value: 'light' | 'dark') {
@@ -235,7 +240,7 @@ export default function NotebookApp() {
     <div className="relative px-5 py-7 sm:w-[68%] sm:px-8 sm:py-8 lg:px-9">
       <p suppressHydrationWarning className="flex items-center gap-2 text-sm font-semibold text-[#8d3e5e]"><Icon name="calendar" className="size-[17px]" />{now ? now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : 'Your daily notebook'}</p>
       <h1 className="mt-3 font-display text-[42px] leading-[1.05] font-semibold tracking-[-.055em] break-words sm:text-[54px] xl:text-[62px]">Hello, <em className="font-medium text-[#9b4568]">{profile?.username ?? 'lovely'}!</em></h1>
-      <p className="mt-3 max-w-[345px] text-sm leading-relaxed text-[#6b4354] sm:text-base">A little space for your thoughts, plans, and all the things that make you, you.</p>
+      <p className="mt-3 max-w-[345px] text-sm leading-relaxed text-[#6b4354] sm:text-base">{tagline}</p>
       <div className="mt-5 flex flex-wrap gap-2">{add}<button className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#e7b7ca] bg-[#fff4f8] px-4 py-2 text-sm font-semibold text-[#813556] hover:bg-white" onClick={findNotes}><Icon name="search" className="size-[17px]" /> Search notes</button></div>
     </div>
   </section>
@@ -244,21 +249,21 @@ export default function NotebookApp() {
   return <div data-appearance={theme} className="min-h-dvh bg-paper font-sans text-ink">
     <a href="#notebook-content" className="fixed top-2 left-2 z-50 -translate-y-20 rounded-xl bg-panel p-3 focus:translate-y-0">Skip to notebook</a>
     <aside className="fixed inset-y-0 left-0 z-20 hidden w-[226px] flex-col overflow-y-auto border-r border-line bg-panel px-[15px] pt-6 pb-4 lg:flex xl:w-[244px] xl:px-5">
-      <button className="mb-7 flex min-h-12 items-center gap-2.5 rounded-xl text-left" onClick={() => go('Dashboard')}><span className="grid size-[43px] shrink-0 place-items-center rounded-[14px] bg-soft text-roseink"><Icon name="bow" className="size-[28px]" /></span><span className="min-w-0 font-display text-[20px] leading-tight font-semibold tracking-[-.045em]">Coquette Notes</span></button>
+      <button className="mb-7 flex min-h-12 items-center gap-2.5 rounded-xl text-left" onClick={() => go('Dashboard')}><span className="grid size-[43px] shrink-0 place-items-center rounded-[14px] bg-soft text-roseink"><Icon name="brand" className="size-[25px]" /></span><span className="min-w-0 font-display text-[23px] leading-tight font-semibold tracking-[-.045em]">{appName}</span></button>
       <p className="mb-2 px-3 text-xs font-bold tracking-[.16em] text-muted uppercase">Workspace</p>
       <nav aria-label="Workspace" className="space-y-0.5">{nav.slice(0, 8).map(([label, icon]) => navButton(label, icon))}</nav>
       <div className="my-4 border-t border-line" />
       <p className="mb-2 px-3 text-xs font-bold tracking-[.16em] text-muted uppercase">Personal</p>
       <nav aria-label="Personal" className="space-y-0.5">{nav.slice(8).map(([label, icon]) => navButton(label, icon))}{navButton('Help', 'help')}</nav>
-      <div className="mt-auto pt-6"><button className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2 text-left hover:bg-soft" onClick={() => profile ? go('Profile') : setAuth('login')}><AvatarArt avatar={profile?.avatar ?? guestAvatar} /><span className="min-w-0 flex-1"><b className="block truncate text-sm">{profile?.username ?? 'Guest notebook'}</b><span className="block text-sm text-muted">{profile ? 'Your profile' : 'Sign in to save'}</span></span><Icon name="angle" className="size-4 text-muted" /></button></div>
+      <div className="mt-auto pt-6"><button className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2 text-left hover:bg-soft" onClick={() => profile ? go('Profile') : setAuth('login')}><ProfileAvatar avatar={profile?.avatar ?? guestAvatar} photo={profile?.avatarPhoto} /><span className="min-w-0 flex-1"><b className="block truncate text-sm">{profile?.username ?? 'Guest notebook'}</b><span className="block text-sm text-muted">{profile ? 'Your profile' : 'Sign in to save'}</span></span><Icon name="angle" className="size-4 text-muted" /></button></div>
     </aside>
     <div className="min-w-0 lg:ml-[226px] xl:ml-[244px]">
       <header className="border-b border-line bg-panel">
         <div className="mx-auto flex min-h-[69px] max-w-[1380px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:flex-nowrap sm:px-7 xl:px-9">
-          <div className="flex items-center gap-2.5"><button className={`${iconButton} lg:hidden`} aria-label="More navigation" onClick={() => setMenu(true)}><Icon name="menu" /></button><span className="hidden items-center gap-2 font-display text-[19px] font-semibold whitespace-nowrap lg:flex">{view}</span><span className="font-display text-[19px] font-semibold tracking-tight lg:hidden">Coquette Notes</span></div>
+          <div className="flex items-center gap-1.5 sm:gap-2.5"><button className={`${iconButton} lg:hidden`} aria-label="More navigation" onClick={() => setMenu(true)}><Icon name="menu" /></button><span className="hidden items-center gap-2 font-display text-[19px] font-semibold whitespace-nowrap lg:flex">{view}</span><button className="inline-flex min-h-11 items-center gap-1.5 rounded-xl font-display text-[19px] font-semibold tracking-tight lg:hidden" onClick={() => go('Dashboard')}><Icon name="brand" className="size-5 text-roseink" />{appName}</button></div>
           <div className="flex min-h-11 items-center gap-2 sm:order-3">
             {!profile && <span className={`${badge} hidden bg-soft text-roseink xl:inline-flex`}><Icon name="sparkle" className="size-3.5" /> Sample notebook</span>}
-            {profile ? <button className={iconButton} onClick={() => go('Profile')} aria-label="Open your profile"><AvatarArt avatar={profile.avatar} /></button> : <button className={soft} onClick={() => setAuth('login')}><Icon name="user" className="size-[17px]" /> Sign in</button>}
+            {profile ? <button className={iconButton} onClick={() => go('Profile')} aria-label="Open your profile"><ProfileAvatar avatar={profile.avatar} photo={profile.avatarPhoto} /></button> : <button className={soft} onClick={() => setAuth('login')}><Icon name="user" className="size-[17px]" /> Sign in</button>}
           </div>
           <form className="relative flex w-full max-w-[410px] items-center gap-2 rounded-xl border border-line bg-paper pl-3 text-muted sm:mx-auto" onSubmit={e => { e.preventDefault(); findNotes(); if (query.trim()) setSearchHistory(h => [query.trim(), ...h.filter(q => q !== query.trim())].slice(0, 5)) }}>
             <Icon name="search" className="size-[18px]" /><input ref={searchRef} id="notebook-search" aria-label="Search notes" value={query} onChange={e => { setQuery(e.target.value); if (view !== 'All Notes') go('All Notes', { keepQuery: true }) }} placeholder="Search notes, tags, categories…" className="min-h-11 min-w-0 flex-1 rounded-lg pr-1 text-sm placeholder:text-muted focus-visible:ring-2 focus-visible:ring-roseink focus-visible:outline-none" />
@@ -321,27 +326,27 @@ export default function NotebookApp() {
           <h2 className="mb-3 font-display text-2xl font-semibold">{calDate ? new Date(`${calDate}T12:00`).toLocaleDateString(undefined, { dateStyle: 'long' }) : 'Selected date'}</h2>
           {list.length ? showNotes(list) : empty('No notes on this date', 'Choose another date or switch between created and last modified dates.')}
         </>}
-        {view === 'Profile' && <><Heading title="Your profile" subtitle="Make your notebook feel like yours." action={profile ? <button className={soft} onClick={() => void logout()}><Icon name="logout" /> Sign out</button> : undefined} /><ProfileView key={profile?.id ?? 'guest'} book={book} signIn={() => setAuth('login')} save={saveAvatar} /></>}
+        {view === 'Profile' && <><Heading title="Your profile" subtitle="Make your notebook feel like yours." action={profile ? <button className={soft} onClick={() => void logout()}><Icon name="logout" /> Sign out</button> : undefined} /><ProfileView key={profile?.id ?? 'guest'} book={book} guestAvatar={guestAvatar} signIn={() => setAuth('login')} save={saveAvatar} /></>}
         {view === 'Settings' && <><Heading title="Settings" subtitle="Adjust how your notebook looks and keep a copy of your work." />
           <div className="grid gap-4 sm:grid-cols-2">
             <section className={`${panel} p-5`}><Icon name="moon" className="size-6 text-roseink" /><h2 className="my-2 font-display text-2xl">Appearance</h2><p className="mb-4 text-sm text-muted">Choose a light or dark notebook.</p><div className="flex flex-wrap gap-2">{(['light', 'dark'] as const).map(t => <button className={theme === t ? primary : soft} aria-pressed={theme === t} key={t} onClick={() => void saveTheme(t)}>{t === 'light' ? 'Light' : 'Dark'}</button>)}</div></section>
-            <section className={`${panel} p-5`}><Icon name="download" className="size-6 text-roseink" /><h2 className="my-2 font-display text-2xl">Back up your notes</h2><p className="mb-4 text-sm text-muted">Download all notes, including archived and trashed notes, and your categories in a JSON file. Keep this file private.</p><button className={soft} onClick={() => { download(`coquette-notes-${today || 'backup'}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), notes: book.notes, categories: book.categories }, null, 2), 'application/json'); notify('Notebook export started.') }}>Download backup</button></section>
+            <section className={`${panel} p-5`}><Icon name="download" className="size-6 text-roseink" /><h2 className="my-2 font-display text-2xl">Back up your notes</h2><p className="mb-4 text-sm text-muted">Download all notes, including archived and trashed notes, and your categories in a JSON file. Keep this file private.</p><button className={soft} onClick={() => { download(`blushnote-${today || 'backup'}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), notes: book.notes, categories: book.categories }, null, 2), 'application/json'); notify('Notebook export started.') }}>Download backup</button></section>
             <section className={`${panel} p-5`}><Icon name="user" className="size-6 text-roseink" /><h2 className="my-2 font-display text-2xl">Account</h2><p className="mb-4 text-sm text-muted">{profile ? `Signed in as ${profile.username}.` : 'You’re exploring the sample notebook. Sign in to save your own notes.'}</p><button className={soft} onClick={() => profile ? void logout() : setAuth('login')}><Icon name={profile ? 'logout' : 'lock'} />{profile ? 'Sign out' : 'Sign in'}</button></section>
           </div>
         </>}
-        {view === 'Help' && <><Heading title="Notebook guide" subtitle="A short guide to making the most of Coquette Notes." />
+        {view === 'Help' && <><Heading title="Notebook guide" subtitle={`A short guide to making the most of ${appName}.`} />
           <div className={`${panel} divide-y divide-line px-5`}>{[
             ['Write, edit, and find a note', 'Choose New note to start blank or use a template. Enter a title and write your note. Click any note title to edit. Search from the top bar, or use categories, tags, dates, and sorting under All Notes.'],
             ['Save, undo, and redo', 'Changes autosave after a brief pause once you enter a title. Use the editor buttons or Ctrl/⌘ + Z to undo, Ctrl/⌘ + Shift + Z or Ctrl + Y to redo, and Ctrl/⌘ + S to save. Open Previous saved versions to load an earlier version into the editor.'],
             ['Archive, delete, and restore', 'Open the three-dot menu on a note to pin, archive, or send it to Trash. Use Undo in the notification or Restore in Trash. Delete forever requires confirmation and cannot be undone.'],
             ['Mood tracking and reflections', 'Choose a mood and save it with an optional reflection. One summary appears for each day. You can add more reflections, or revisit past entries from Mood history.'],
-            ['Personalize and export', 'Choose and preview a new avatar under Profile. Change appearance or back up all notes in Settings. In the editor, choose Export TXT or Print / Save PDF and select Save as PDF in your browser.'],
+            ['Personalize and export', 'Under Profile, pick an illustration or upload a photo and adjust its crop. Save to apply it, or save an illustration to remove your photo. Change appearance or back up your notes in Settings. In the editor, choose Export TXT or Print / Save PDF.'],
           ].map(([title, copy]) => <details key={title}><summary className="min-h-12 py-3 font-semibold">{title}</summary><p className="max-w-3xl pb-4 text-sm leading-relaxed text-muted">{copy}</p></details>)}</div>
         </>}
       </main>
     </div>
-    <nav aria-label="Main mobile navigation" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-panel px-1 pt-1 pb-[max(.25rem,env(safe-area-inset-bottom))] lg:hidden">
-      {([['Home', 'home', 'Dashboard'], ['Notes', 'notes', 'All Notes'], ['Add note', 'plus', null], ['Mood', 'mood', 'Mood Tracker'], ['Profile', 'user', 'Profile']] as const).map(([label, icon, target]) => <button key={label} className={`flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl text-sm ${view === target ? 'font-bold text-roseink' : 'text-muted'} hover:bg-soft`} aria-current={view === target ? 'page' : undefined} onClick={() => target ? go(target) : start()}><span className={target ? 'grid size-7 place-items-center' : 'grid size-8 place-items-center rounded-xl bg-rosebutton text-white'}><Icon name={icon} /></span>{label}</button>)}
+    <nav aria-label={`${appName} mobile navigation`} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-panel px-1 pt-1 pb-[max(.25rem,env(safe-area-inset-bottom))] lg:hidden">
+      {([['Home', 'home', 'Dashboard'], ['Notes', 'notes', 'All Notes'], ['Add note', 'plus', null], ['Mood', 'mood', 'Mood Tracker'], ['Profile', 'user', 'Profile']] as const).map(([label, icon, target]) => <button key={label} className={`flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl text-sm ${view === target ? 'font-bold text-roseink' : 'text-muted'} hover:bg-soft`} aria-current={view === target ? 'page' : undefined} onClick={() => target ? go(target) : start()}><span className={target ? 'grid size-7 place-items-center' : 'grid size-8 place-items-center rounded-xl bg-rosebutton text-white'}>{target === 'Profile' && profile ? <ProfileAvatar avatar={profile.avatar} photo={profile.avatarPhoto} className="size-6" /> : <Icon name={icon} />}</span>{label}</button>)}
     </nav>
     {menu && <Dialog title="Notebook menu" onClose={() => setMenu(false)}><nav aria-label="All sections" className="grid gap-1 sm:grid-cols-2">{nav.map(([label, icon]) => navButton(label, icon))}{navButton('Help', 'help')}</nav></Dialog>}
     {auth && <AuthDialog initialMode={auth} close={() => setAuth(undefined)} submit={async data => { const next = await request<Notebook>(data); setBook(next); setAuth(undefined); setRecentTemplates([]); setSearchHistory([]); go('Dashboard'); notify(data.action === 'signup' ? 'Your private notebook is ready.' : 'Welcome back!') }} />}

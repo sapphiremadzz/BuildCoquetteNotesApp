@@ -2,8 +2,10 @@
 
 import { useState, type FormEvent } from 'react'
 import { avatars, dayKey, moods, type Avatar, type Category, type Mood, type MoodDay, type Note, type Notebook } from '@/lib/notebook-model'
+import { appName, tagline } from '@/lib/blushnote'
 import { fullStamp } from './notebook-editor'
-import { AvatarArt, Dialog, field, Icon, iconButton, link, MoodArt, panel, primary, soft } from './notebook-ui'
+import { AvatarArt, Dialog, field, Icon, iconButton, link, MoodArt, panel, primary, ProfileAvatar, soft } from './notebook-ui'
+import AvatarCrop from './avatar-crop'
 
 export function AuthDialog({ initialMode, close, submit }: { initialMode: 'login' | 'signup'; close: () => void; submit: (data: Record<string, unknown>) => Promise<void> }) {
   const [mode, setMode] = useState(initialMode)
@@ -21,7 +23,7 @@ export function AuthDialog({ initialMode, close, submit }: { initialMode: 'login
     finally { setBusy(false) }
   }
   return <Dialog title={signup ? 'Create an account' : 'Sign in'} onClose={() => { if (!busy) close() }}>
-    <div className="mb-5 text-center"><div className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-soft text-roseink"><Icon name="bow" className="size-8" /></div><p className="font-display text-2xl">Coquette Notes</p><p className="mt-2 text-sm text-muted">{signup ? 'Your own private notebook. No email needed.' : 'Welcome back to your private notebook.'}</p></div>
+    <div className="mb-5 text-center"><div className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-soft text-roseink"><Icon name="brand" className="size-8" /></div><p className="font-display text-2xl">{appName}</p><p className="mt-2 text-sm text-muted">{tagline}</p>{signup && <p className="mt-1 text-sm text-muted">No email needed.</p>}</div>
     <form onSubmit={send} className="space-y-4">
       <label className="block text-sm font-medium">Username<input autoFocus className={`${field} mt-1`} name="username" required minLength={3} maxLength={24} pattern={'[A-Za-z0-9_\\-]{3,24}'} autoComplete="username" placeholder="e.g. rosywriter" /></label>
       <label className="block text-sm font-medium" htmlFor="auth-password">Password</label>
@@ -107,19 +109,39 @@ export function CategoriesView({ categories, notes, open, save, remove }: { cate
   </>
 }
 
-export function ProfileView({ book, signIn, save }: { book: Notebook; signIn: () => void; save: (avatar: Avatar) => Promise<void> }) {
-  const [chosen, setChosen] = useState<Avatar>(book.profile?.avatar ?? 'Bow')
+const avatarLabels: Partial<Record<Avatar, string>> = { Bow: 'Ribbon', Cat: 'Bow Cat', Bear: 'Teddy', Berry: 'Strawberry' }
+
+export function ProfileView({ book, guestAvatar, signIn, save }: { book: Notebook; guestAvatar: Avatar; signIn: () => void; save: (avatar: Avatar, photo: string | null) => Promise<void> }) {
+  const [chosen, setChosen] = useState<Avatar>(book.profile?.avatar ?? guestAvatar)
+  const [showPhoto, setShowPhoto] = useState(!!book.profile?.avatarPhoto)
+  const [cropOpen, setCropOpen] = useState(false)
   const [status, setStatus] = useState('')
+  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const savedPhoto = book.profile?.avatarPhoto
+  const photo = showPhoto ? savedPhoto : null
   return <div className="grid items-start gap-5 lg:grid-cols-[.8fr_1.2fr]">
-    <section className={`${panel} p-6 text-center`}><AvatarArt avatar={chosen} className="mx-auto size-24" /><h2 className="mt-3 break-words font-display text-2xl">{book.profile?.username ?? 'Sample notebook'}</h2><p className="mt-2 text-sm text-muted">{book.profile ? `Joined ${fullStamp(book.profile.createdAt)}` : 'Sign in to create a private profile.'}</p>
+    <section className={`${panel} p-6 text-center`}><ProfileAvatar avatar={chosen} photo={photo} className="mx-auto size-24" alt="Your profile photo" /><h2 className="mt-3 break-words font-display text-2xl">{book.profile?.username ?? 'Sample notebook'}</h2><p className="mt-2 text-sm text-muted">{book.profile ? `Joined ${fullStamp(book.profile.createdAt)}` : 'Sign in to create a private profile.'}</p>
       <div className="mt-5 grid grid-cols-2 gap-3 text-sm"><div className="rounded-xl bg-soft p-3"><b className="block text-lg">{book.notes.length}</b>Notes in notebook</div><div className="rounded-xl bg-soft p-3"><b className="block text-lg">{book.days.length}</b>Mood entries</div></div>
       {!book.profile && <button className={`${primary} mt-5`} onClick={signIn}>Sign in</button>}
     </section>
-    <section className={`${panel} p-5 sm:p-6`}><h2 className="font-display text-2xl">Choose your avatar</h2><p className="mt-2 text-sm text-muted">Pick an illustration to preview it. Save when you’re ready.</p>
-      <div className="my-5 grid grid-cols-3 gap-2 sm:grid-cols-4">{avatars.map(a => <button key={a} className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border py-2 text-sm ${a === chosen ? 'border-roseink bg-soft font-semibold' : 'border-line hover:bg-soft'}`} aria-pressed={a === chosen} onClick={() => setChosen(a)}><AvatarArt avatar={a} />{a}</button>)}</div>
-      <button className={primary} disabled={busy} onClick={async () => { setBusy(true); try { await save(chosen); setStatus(book.profile ? 'Avatar saved.' : 'Avatar preview updated for this session.') } catch (e) { setStatus((e as Error).message) } finally { setBusy(false) } }}>Save avatar</button>
+    <section className={`${panel} p-5 sm:p-6`}><h2 className="font-display text-2xl">Choose your avatar</h2><p className="mt-2 text-sm text-muted">Choose an illustration or use a photo from your device.</p>
+      <div className="my-5 grid grid-cols-3 gap-2 sm:grid-cols-4">{avatars.map(a => <button key={a} className={`flex min-h-20 min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-0.5 py-2 text-sm ${!photo && a === chosen ? 'border-roseink bg-soft font-semibold' : 'border-line hover:bg-soft'}`} aria-pressed={!photo && a === chosen} disabled={busy} onClick={() => { setChosen(a); setShowPhoto(false); setStatus(''); setError('') }}><AvatarArt avatar={a} />{avatarLabels[a] ?? a}</button>)}</div>
+      <div className="flex flex-wrap gap-2">
+        {!photo && <button className={primary} disabled={busy} onClick={async () => { setBusy(true); setError(''); setStatus(''); try { await save(chosen, null); setStatus(book.profile ? 'Illustrated avatar saved.' : 'Avatar preview updated for this session.') } catch (e) { setError((e as Error).message) } finally { setBusy(false) } }}>{busy ? 'Saving…' : savedPhoto ? 'Use illustration instead' : 'Save avatar'}</button>}
+        {savedPhoto && !photo && <button className={soft} disabled={busy} onClick={() => { setShowPhoto(true); setStatus(''); setError('') }}>Keep current photo</button>}
+      </div>
+      <div className="mt-5 border-t border-line pt-4">
+        <h3 className="font-display text-lg font-semibold">Your own photo</h3>
+        <p className="mt-1 mb-3 text-sm text-muted">{book.profile ? 'Crop and preview a PNG or JPG from your gallery before saving.' : 'Sign in to upload and save a private profile photo.'}</p>
+        <div className="flex flex-wrap gap-2">
+          <button className={soft} disabled={busy} onClick={() => { if (!book.profile) { signIn(); return } setStatus(''); setError(''); setCropOpen(true) }}><Icon name={book.profile ? 'photo' : 'lock'} />{!book.profile ? 'Sign in to upload' : savedPhoto ? 'Replace photo' : 'Upload photo'}</button>
+          {photo && <button className={soft} disabled={busy} onClick={() => { setShowPhoto(false); setStatus('Illustration preview. Save it to remove your current photo.') }}><Icon name="trash" />Remove photo</button>}
+        </div>
+      </div>
       {status && <p role="status" className="mt-3 text-sm text-roseink">{status}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-semibold text-roseink">{error}</p>}
     </section>
+    {cropOpen && <AvatarCrop close={() => setCropOpen(false)} save={async next => { await save(chosen, next); setShowPhoto(true); setStatus('Profile photo saved.') }} />}
   </div>
 }

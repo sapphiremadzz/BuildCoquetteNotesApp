@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import Image from 'next/image'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { avatarSize } from '@/lib/blushnote'
 import type { Avatar, Mood } from '@/lib/notebook-model'
 
 const paths = {
@@ -34,6 +36,8 @@ const paths = {
   moon: 'M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z',
   pencil: 'm4 16 12-12 4 4L8 20H4Zm10-10 4 4',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  photo: 'M4 6h4l2-3h4l2 3h4v14H4Zm12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z',
+  brand: 'M7 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 7h4m-4 5h4m-4 5h4m6-1-3-2.9c-2.3-2.4 1-4.4 3-2.2 2-2.2 5.3-.2 3 2.2Z',
   bow: 'M10.7 11C6 4 1.7 5 3 10c.8 3 4 3 7.7 1Zm2.6 0C18 4 22.3 5 21 10c-.8 3-4 3-7.7 1ZM11 13c-2 4-3 6-6 7m8-7c2 4 3 6 6 7m-5.5-8.5a1.5 2 0 1 1-3 0 1.5 2 0 1 1 3 0Z',
 } as const
 
@@ -76,16 +80,49 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
 
 export function AvatarArt({ avatar, className = 'size-9' }: { avatar: Avatar; className?: string }) {
   const drawings: Record<Avatar, ReactNode> = {
-    Bow: <path d="M23 25C11 10 6 16 9 24c2 5 9 4 14 1Zm4 0c12-15 17-9 14-1-2 5-9 4-14 1Zm-4 2c-3 6-5 8-9 10m13-10c3 6 5 8 9 10" />,
-    Bunny: <><path fill="#fff9f7" d="M17 24C9 6 22 4 23 20h4c1-16 14-14 6 4 9 7 5 16-8 16s-17-9-8-16Z"/><path d="M20 30h.1m10 0h.1m-7 4 2 1 2-1" /></>,
-    Cat: <><path fill="#fff9f7" d="M12 16l8 5h11l8-5-1 15c0 12-26 12-26 0Z"/><path d="M20 30h.1m11 0h.1m-8 4 2 1 2-1m8-13 6 1m-4-4 3 6" /></>,
-    Bear: <><circle cx="15" cy="20" r="6" fill="#efc6ac"/><circle cx="35" cy="20" r="6" fill="#efc6ac"/><ellipse cx="25" cy="29" rx="14" ry="11" fill="#efc6ac"/><path d="M20 27h.1m10 0h.1m-7 7 2-1 2 1" /></>,
+    Bow: <><path fill="#eea2be" d="M23 25C11 10 6 16 9 24c2 5 9 4 14 1Zm4 0c12-15 17-9 14-1-2 5-9 4-14 1Zm-4 2c-3 6-5 8-9 10l6-1 1 4c4-6 5-8 5-12Zm4 0c3 6 5 8 9 10l-6-1-1 4c-4-6-5-8-5-12Z"/><rect x="22" y="22" width="6" height="7" rx="2" fill="#f8c0d4" /></>,
+    Bunny: <><path fill="#fff9f7" d="M17 24C9 6 22 4 23 20h4c1-16 14-14 6 4 9 7 5 16-8 16s-17-9-8-16Z"/><path stroke="#e5a0bb" d="m18 11 2 9m12-9-2 9"/><path d="M20 30h.1m10 0h.1m-7 4 2 1 2-1" /><path stroke="#e5a0bb" d="M16 33h2m14 0h2"/></>,
+    Cat: <><path fill="#ffefdc" d="M12 16l8 5h11l8-5-1 15c0 12-26 12-26 0Z"/><path fill="#e5aa80" stroke="none" d="m13 17 7 4-7 8Zm18 4 7-4v11Z"/><path d="M20 30h.1m11 0h.1m-8 4 2 1 2-1"/><path stroke="#bb6089" fill="#f1aecb" d="M34 21q-7-7-6 0t6 0q7-7 6 0t-6 0Z"/></>,
+    Bear: <><circle cx="15" cy="20" r="6" fill="#d8a481"/><circle cx="35" cy="20" r="6" fill="#d8a481"/><ellipse cx="25" cy="29" rx="14" ry="11" fill="#e8ba9b"/><ellipse cx="25" cy="32" rx="6.5" ry="5" fill="#f7dbc6" stroke="none"/><path d="M20 27h.1m10 0h.1m-7 5 2 1 2-1m-2 1v1" /></>,
     Cherries: <><path d="M16 30q9-4 11-17 5 3 8 14m-9-14q8-8 14-3-5 5-14 3" /><circle cx="15" cy="33" r="7" fill="#e191a7"/><circle cx="34" cy="33" r="7" fill="#e191a7"/></>,
     Flower: <><path fill="#f4b4cb" d="M25 17c-8-13-19 1-9 6-13 3-5 17 5 10 0 14 17 10 13-1 12 4 16-12 3-12 5-11-10-16-12-3Z"/><circle cx="26" cy="25" r="5" fill="#f9deb0"/></>,
     Heart: <path fill="#f4a9c4" d="M25 38 11 25c-8-8 4-18 14-8 10-10 22 0 14 8Z"/>,
     Berry: <><path fill="#ed9db3" d="M25 18C4 12 8 29 25 41c17-12 21-29 0-23Z"/><path fill="#dbebc6" d="m18 13 6 3 4-7 2 7 6 1-11 5Z"/><path d="M18 26h.1m12 0h.1m-6 6h.1" /></>,
+    Rosie: <Portrait skin="#b97455" hair="#463035" outfit="#e49cb7" style="puffs" />,
+    Cleo: <Portrait skin="#f3c7ac" hair="#a45840" outfit="#acb9de" style="bob" />,
+    Ivy: <Portrait skin="#8e573e" hair="#382c36" outfit="#b8cb9c" style="curls" />,
+    Sunny: <Portrait skin="#dbac78" hair="#392c28" outfit="#f1b8a2" style="sweep" />,
   }
-  return <svg aria-hidden="true" viewBox="0 0 50 50" className={`shrink-0 ${className}`}><circle cx="25" cy="25" r="25" fill="#f6dce8"/><g fill="none" stroke="#9a4969" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{drawings[avatar]}</g></svg>
+  const backgrounds: Record<Avatar, string> = { Bow: '#f7dcea', Bunny: '#eee0f8', Cat: '#fae8cf', Bear: '#eadff3', Cherries: '#fde0e4', Flower: '#e7efd8', Heart: '#e7e4fa', Berry: '#f9dfdf', Rosie: '#f5d7e5', Cleo: '#e1e8f7', Ivy: '#e3eed9', Sunny: '#f9e6c6' }
+  return <svg aria-hidden="true" viewBox="0 0 50 50" className={`shrink-0 ${className}`}><circle cx="25" cy="25" r="25" fill={backgrounds[avatar] ?? backgrounds.Bow}/><g fill="none" stroke="#904b65" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">{drawings[avatar] ?? drawings.Bow}</g></svg>
+}
+
+function Portrait({ skin, hair, outfit, style }: { skin: string; hair: string; outfit: string; style: 'puffs' | 'bob' | 'curls' | 'sweep' }) {
+  const cut = {
+    puffs: 'M14 26C4 25 6 13 12 13c0-8 11-9 14-3 4-6 15-4 15 3 7 1 7 11-4 14Z',
+    bob: 'M10 33c3-6 1-11 4-17 5-12 25-9 25 6l2 11-10 4H20Z',
+    curls: 'M12 29c-5-5-3-11 2-13-2-5 4-8 8-7 3-4 11-3 12 1 7 0 9 5 7 9 4 4 2 9-2 11Z',
+    sweep: 'M12 27c-4-7 0-17 8-19 10-4 21 2 20 13l-3 7Z',
+  }[style]
+  return <g stroke="none">
+    <path d={cut} fill={hair}/><path d="M12 42c2-6 7-8 13-8s11 2 13 8c-7 5-19 5-26 0Z" fill={outfit}/>
+    <path d="M21 31h8v6c-2 3-6 3-8 0Z" fill={skin}/>
+    <path d="M14 23c0-7 5-10 11-10s11 4 11 10v3c0 7-5 11-11 11s-11-4-11-11Z" fill={skin}/>
+    <path fill={hair} d={style === 'bob' ? 'M13 23c0-15 24-18 24-2-5 1-11-1-16-5-1 5-5 7-8 7Z' : style === 'sweep' ? 'M13 26c-4-20 22-22 25-5-6-5-12-5-18 0l-6 2Z' : 'M13 24c-2-12 10-17 17-13 4 2 7 7 7 12-4-2-6-4-8-8-4 5-10 7-16 9Z'}/>
+    <circle cx="20.5" cy="26" r="1" fill="#392730"/><circle cx="29.5" cy="26" r="1" fill="#392730"/>
+    <path d="M23 30q2 2 4 0" fill="none" stroke="#66383f" strokeWidth="1.2"/><path d="M17 29h2m12 0h2" stroke="#de8193" strokeWidth="1.4"/>
+    {style === 'puffs' && <path d="M12 17c-6-5-7 3 0 1 6 4 7-4 0-1Z" fill="#ffd4e3"/>}
+    {style === 'curls' && <path d="M18 25h5v4h-5zm9 0h5v4h-5zm-4 1h4" fill="none" stroke="#ecd8a2" strokeWidth="1.1"/>}
+    {style === 'sweep' && <path d="m28 15 6 2m-5-4 6 2" stroke="#f6c18b" strokeWidth="1.5"/>}
+    {style === 'bob' && <circle cx="35" cy="31" r="1.5" fill="#fff3d9"/>}
+  </g>
+}
+
+export function ProfileAvatar({ avatar, photo, className = 'size-9', alt = '' }: { avatar: Avatar; photo?: string | null; className?: string; alt?: string }) {
+  const [failed, setFailed] = useState<string>()
+  return photo && photo !== failed
+    ? <Image src={photo} alt={alt} width={avatarSize} height={avatarSize} className={`shrink-0 rounded-full bg-soft object-cover ${className}`} onError={() => setFailed(photo)} />
+    : <AvatarArt avatar={avatar} className={className} />
 }
 
 const moodPaint: Record<Mood, [string, string, string]> = {
