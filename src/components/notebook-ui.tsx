@@ -69,12 +69,12 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
     dialog.showModal()
     return () => dialog.close()
   }, [])
-  return <dialog ref={ref} aria-label={title} onCancel={e => { e.preventDefault(); onClose() }} className={`fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${wide ? 'max-w-[720px]' : 'max-w-[510px]'} overflow-y-auto rounded-[24px] border border-line bg-panel text-ink shadow-2xl backdrop:bg-[#351523]/35`}>
-    <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-panel px-5 py-2 sm:px-6">
+  return <dialog ref={ref} aria-label={title} onCancel={e => { e.preventDefault(); onClose() }} className={`fixed inset-0 m-auto overflow-y-auto overscroll-contain rounded-[24px] border border-line bg-panel text-ink shadow-2xl backdrop:bg-[#351523]/35 ${wide ? 'max-h-[calc(100dvh-0.75rem)] w-[calc(100%-0.75rem)] max-w-[1200px] scroll-pt-40 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] lg:w-[calc(100%-4rem)]' : 'max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[510px]'}`}>
+    <div className={`sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-panel py-2 ${wide ? 'px-3 sm:px-6' : 'px-5 sm:px-6'}`}>
       <h2 className="font-display text-[23px] font-semibold">{title}</h2>
       <button className={iconButton} onClick={onClose} aria-label="Close dialog"><Icon name="close" /></button>
     </div>
-    <div className="p-5 sm:p-6">{children}</div>
+    <div className={wide ? 'p-3 sm:p-5 lg:p-6' : 'p-5 sm:p-6'}>{children}</div>
   </dialog>
 }
 

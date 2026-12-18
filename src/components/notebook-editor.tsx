@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { colors, emptyDraft, noteDraft, templates, type Category, type Draft, type Note } from '@/lib/notebook-model'
 import { Dialog, field, Icon, iconButton, link, primary, soft, swatches } from './notebook-ui'
 
+const writingSurface = 'min-h-[344px] min-w-0 w-full rounded-xl border border-line bg-panel p-3.5 text-base leading-[1.7] text-ink sm:p-5 md:min-h-[424px] lg:min-h-[500px]'
+
 export const fullStamp = (value: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 
 export function download(name: string, content: string, type = 'text/plain') {
@@ -101,29 +103,41 @@ export default function Editor({ note, categories, save, close, recent, onTempla
         <p className="my-2 text-sm text-muted">Save before closing, or leave without your unsaved edits. Earlier autosaves are kept.</p>
         <div className="flex flex-wrap gap-2"><button className={soft} onClick={() => setLeaving(false)}>Keep editing</button><button disabled={busy} className={soft} onClick={close}>Discard unsaved edits</button><button disabled={busy} className={primary} onClick={async () => { if (await persist()) close() }}>Save and close</button></div>
       </div>}
-      <div className="flex flex-wrap items-center gap-2">
-        <button className={iconButton} disabled={timeline.cursor === 0} aria-label="Undo" title="Undo (Ctrl+Z)" onClick={() => step(-1)}><Icon name="undo" /></button>
-        <button className={iconButton} disabled={timeline.cursor === timeline.entries.length - 1} aria-label="Redo" title="Redo (Ctrl+Y)" onClick={() => step(1)}><Icon name="redo" /></button>
-        <span className="ml-auto text-sm text-muted" role="status">{busy ? 'Saving…' : dirty ? 'Unsaved changes' : saved ? `Saved · ${fullStamp(saved.updatedAt)}` : 'Not yet saved'}</span>
-      </div>
-      {!saved && <label className="block text-sm font-medium">Start with a template
+      <div className={`grid gap-3 ${saved ? '' : 'sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'}`}>
+      <label className="block min-w-0 text-sm font-medium">Title<input autoFocus className={`${field} mt-1 font-display text-xl!`} placeholder="Give your note a title" required maxLength={140} value={draft.title} onChange={e => change({ title: e.target.value })} /></label>
+      {!saved && <label className="block min-w-0 text-sm font-medium">Start with a template
         <select className={`${field} mt-1`} value="" onChange={e => {
           const t = templates.find(([name]) => name === e.target.value)
           if (t) { change({ title: t[0], body: t[1], tasks: t[0] === 'To-Do List' ? [{ text: 'First task', done: false }] : [] }); onTemplate(t[0]) }
         }}><option value="">Blank note or choose a template</option>{[...new Set([...recent, ...templates.map(t => t[0])])].map(t => <option key={t} value={t}>{t}{recent.includes(t) ? ' (recent)' : ''}</option>)}</select>
       </label>}
-      <label className="block text-sm font-medium">Title<input autoFocus className={`${field} mt-1 font-display text-xl!`} placeholder="Give your note a title" required maxLength={140} value={draft.title} onChange={e => change({ title: e.target.value })} /></label>
-      <div>
-        <div className="flex flex-wrap items-center gap-1">
-          <label htmlFor="note-body" className="mr-auto text-sm font-medium">Your note</label>
-          <button className={iconButton} aria-label="Bold selection" disabled={preview} onClick={() => format('**', '**')}><b>B</b></button>
-          <button className={iconButton} aria-label="Italicize selection" disabled={preview} onClick={() => format('*', '*')}><i>I</i></button>
-          <button className={iconButton} aria-label="Add a heading" disabled={preview} onClick={() => format('\n## ')}>H</button>
-          <button className={soft} aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? 'Edit text' : 'Preview'}</button>
+      </div>
+      <div className="min-w-0">
+        <div className="sticky top-[61px] z-[5] mb-1 bg-panel pb-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            {preview ? <span className="text-sm font-semibold">Your note</span> : <label htmlFor="note-body" className="text-sm font-semibold">Your note</label>}
+            <span className="text-sm text-muted" role="status">{busy ? 'Saving…' : dirty ? 'Unsaved changes' : saved ? `Saved · ${fullStamp(saved.updatedAt)}` : 'Not yet saved'}</span>
+          </div>
+          <div role="group" aria-label="Note editing tools" className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 rounded-xl border border-line bg-paper px-0.5 py-0.5 sm:px-1">
+            <div className="flex items-center border-r border-line pr-0.5 sm:pr-1">
+              <button className={iconButton} disabled={timeline.cursor === 0} aria-label="Undo" title="Undo (Ctrl+Z)" onClick={() => step(-1)}><Icon name="undo" /></button>
+              <button className={iconButton} disabled={timeline.cursor === timeline.entries.length - 1} aria-label="Redo" title="Redo (Ctrl+Y)" onClick={() => step(1)}><Icon name="redo" /></button>
+            </div>
+            <div className="flex items-center">
+              <button className={iconButton} aria-label="Bold selection" disabled={preview} onClick={() => format('**', '**')}><b>B</b></button>
+              <button className={iconButton} aria-label="Italicize selection" disabled={preview} onClick={() => format('*', '*')}><i>I</i></button>
+              <button className={iconButton} aria-label="Add a heading" disabled={preview} onClick={() => format('\n## ')}>H</button>
+            </div>
+            <button className={`${soft} ml-auto px-2.5 sm:px-4`} aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? 'Edit text' : 'Preview'}</button>
+          </div>
         </div>
-        {preview ? <div className={`${field} mt-1 min-h-36 whitespace-pre-wrap break-words`} aria-label="Note preview">
+        {preview ? <div className={`${writingSurface} whitespace-pre-wrap wrap-anywhere`} role="region" aria-label="Note preview">
           {draft.body ? draft.body.split('\n').map((line, i) => <div key={i} className={line.startsWith('## ') ? 'font-display text-lg font-semibold' : 'min-h-5'}>{line.replace(/^## /, '').split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, j) => part.startsWith('**') && part.endsWith('**') ? <strong key={j}>{part.slice(2, -2)}</strong> : part.startsWith('*') && part.endsWith('*') && part.length > 1 ? <em key={j}>{part.slice(1, -1)}</em> : part)}</div>) : 'Nothing written yet.'}
-        </div> : <textarea ref={content} id="note-body" rows={6} maxLength={40000} className={`${field} mt-1 resize-y`} placeholder="Write whatever is on your mind…" value={draft.body} onChange={e => change({ body: e.target.value })} />}
+        </div> : <div className="grid min-w-0 grid-cols-[minmax(0,1fr)]">
+          {/* Match the textarea's text metrics so the shared grid row grows with wrapped lines. */}
+          <div aria-hidden="true" className={`${writingSurface} invisible col-start-1 row-start-1 whitespace-pre-wrap wrap-break-word`}>{draft.body}{'\u200b'}</div>
+          <textarea ref={content} id="note-body" rows={1} maxLength={40000} className={`${writingSurface} col-start-1 row-start-1 h-full resize-none overflow-hidden whitespace-pre-wrap wrap-break-word placeholder:text-muted`} placeholder="Write whatever is on your mind…" value={draft.body} onChange={e => change({ body: e.target.value })} />
+        </div>}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium">Category<select className={`${field} mt-1`} value={draft.category ?? ''} onChange={e => change({ category: e.target.value || null })}><option value="">Uncategorized</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
