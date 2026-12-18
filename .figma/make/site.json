@@ -1,1 +1,10 @@
-{}
+{
+  "description": "A responsive, coquette-inspired notes app for organizing ideas, tracking moods, and managing daily tasks with search, reminders, and personal profiles.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
